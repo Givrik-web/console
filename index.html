@@ -251,13 +251,25 @@ const F = {
   prospects: [
     {k:'commerce', l:'Commerce', req:1, full:1},
     {k:'secteur', l:'Secteur', type:'select', opts:SECTEURS}, {k:'ville', l:'Ville / quartier'},
-    {k:'tel', l:'Téléphone', type:'tel'}, {k:'siteActuel', l:'Site actuel'},
+    {k:'tel', l:'Téléphone', type:'tel'}, {k:'instagram', l:'Instagram', ph:'@nomducommerce'}, {k:'siteActuel', l:'Site actuel'},
     {k:'statut', l:'Statut', type:'select', opts:['À contacter','Contacté','À relancer','Rendez-vous','Pas intéressé','Client']},
     {k:'canal', l:'Contacté par', type:'select', opts:['Texto','Instagram','En personne','Téléphone','Courriel']},
     {k:'contacteLe', l:'Contacté le', type:'date'}, {k:'relanceLe', l:'Relance le', type:'date'},
     {k:'notes', l:'Notes', type:'textarea', full:1}
   ]
 };
+/* Modèles de premier message, par secteur ({moi} = la personne connectée) */
+const DEMOS = {'Barbier':'fadeclub.givrik.com','Ongles et cils':'eclat.givrik.com','Salon / esthétique':'eclat.givrik.com','Restaurant':'comptoir.givrik.com','Lave-auto / esthétique auto':'lustre.givrik.com','Rénovation':'granit.givrik.com'};
+function prospectMessage(p){
+  const moi = state.user || me(), demo = DEMOS[p.secteur] || 'givrik.com';
+  const fin = '\n\nNous offrons −40 % à nos 5 premiers commerces. Voulez-vous que je vous prépare une version à votre nom, gratuitement, pour voir ?\n\n(Si ça ne vous intéresse pas, répondez simplement « non » et je ne vous écrirai plus.)';
+  if (p.secteur === 'Barbier') return `Salut ! 👋 Je suis ${moi} de Givrik, on fait des sites web avec réservation en ligne pour les barbiers à Montréal.\n\nJ'ai vu ton travail, les coupes sont propres 🔥 Voici un exemple de ce que ça pourrait donner : ${demo}\nTes clients choisissent leur barbier, leur service et leur heure, et toi tu vois tout dans ton agenda.\n\nOn fait −40 % pour nos 5 premiers commerces. Ça t'intéresse que je t'en fasse une version à ton nom, gratuitement, pour voir ?\n\n(Si ça ne t'intéresse pas, réponds juste « non » et je ne t'écrirai plus.)`;
+  if (p.secteur === 'Ongles et cils' || p.secteur === 'Salon / esthétique') return `Bonjour ! ✨ Je suis ${moi} de Givrik, on crée des sites web avec réservation en ligne pour les salons à Montréal.\n\nVoici un exemple : ${demo}\nVos clientes choisissent leur soin, leur technicienne et leur heure, 24 h sur 24, sans vous appeler ni vous écrire en DM.` + fin;
+  if (p.secteur === 'Restaurant') return `Bonjour ! 🍽️ Je suis ${moi} de Givrik, on crée des sites web pour les restaurants à Montréal.\n\nVoici un exemple : ${demo}\nVos clients voient le menu, commandent pour emporter, ou commandent directement à table avec un code QR. Les commandes arrivent sur un écran en cuisine.` + fin.replace('à votre nom', 'avec votre menu');
+  return `Bonjour ! 👋 Je suis ${moi} de Givrik, on crée des sites web pour les commerces de Montréal.\n\nVoici un exemple : ${demo}\nVos clients voient vos services et vos prix, et vous contactent ou réservent en ligne, même le soir.` + fin;
+}
+const igUrl = h => 'https://www.instagram.com/' + encodeURIComponent(String(h).trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '')) + '/';
+
 const LABELS = {clients:'client', demandes:'demande', paiements:'paiement', prospects:'prospect'};
 
 /* ---------- Données de départ (mode démo) ---------- */
@@ -467,10 +479,10 @@ function paiementsView(s){
 }
 
 function prospectsView(){
-  const list = byFilter(DB.prospects, 'prospects', 'statut').filter(p => match(p, ['commerce','ville','tel','secteur','notes']))
+  const list = byFilter(DB.prospects, 'prospects', 'statut').filter(p => match(p, ['commerce','ville','tel','secteur','notes','instagram','canal']))
     .sort((a, b) => (a.relanceLe || '9999').localeCompare(b.relanceLe || '9999'));
-  return `${topBar('Prospects', 'prospects', 'Rechercher un commerce, une ville…')}${chips('prospects', ['À contacter','Contacté','À relancer','Rendez-vous','Pas intéressé','Client'])}
-  ${list.length ? `<table class="table"><thead><tr><th>Commerce</th><th>Statut</th><th>Site actuel</th><th>Contacté</th><th>Relance</th></tr></thead><tbody>${list.map(p => `<tr data-edit="prospects" data-id="${p.id}"><td><div class="cell-title">${esc(p.commerce)}</div><div class="cell-sub">${esc(p.secteur || '')}${p.ville ? ' · ' + esc(p.ville) : ''}${p.tel ? ' · ' + esc(p.tel) : ''}</div></td><td>${tag(p.statut)}</td><td class="hide-m">${esc(p.siteActuel || '—')}</td><td class="hide-m">${fmtDate(p.contacteLe)}${p.canal ? ` <span class="cell-sub">(${esc(p.canal)})</span>` : ''}</td><td class="${['Pas intéressé','Client'].includes(p.statut) ? '' : dueClass(p.relanceLe)}">${p.relanceLe ? fmtDate(p.relanceLe) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="panel"><p class="empty">Aucun prospect${state.q ? ' ne correspond à la recherche' : ''}.</p></div>`}`;
+  return `${topBar('Prospects', 'prospects', 'Rechercher un commerce, une ville…')}<div style="margin:-8px 0 14px"><button class="btn btn-ghost btn-sm" data-import="1">Importer une liste</button></div>${chips('prospects', ['À contacter','Contacté','À relancer','Rendez-vous','Pas intéressé','Client'])}
+  ${list.length ? `<table class="table"><thead><tr><th>Commerce</th><th>Statut</th><th>Site actuel</th><th>Contacté</th><th>Relance</th></tr></thead><tbody>${list.map(p => `<tr data-edit="prospects" data-id="${p.id}"><td><div class="cell-title">${esc(p.commerce)}</div><div class="cell-sub">${esc(p.secteur || '')}${p.ville ? ' · ' + esc(p.ville) : ''}${p.tel ? ' · ' + esc(p.tel) : ''}${p.instagram ? ' · ' + esc(p.instagram) : ''}</div></td><td>${tag(p.statut)}</td><td class="hide-m">${esc(p.siteActuel || '—')}</td><td class="hide-m">${fmtDate(p.contacteLe)}${p.canal ? ` <span class="cell-sub">(${esc(p.canal)})</span>` : ''}</td><td class="${['Pas intéressé','Client'].includes(p.statut) ? '' : dueClass(p.relanceLe)}">${p.relanceLe ? fmtDate(p.relanceLe) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="panel"><p class="empty">Aucun prospect${state.q ? ' ne correspond à la recherche' : ''}.</p></div>`}`;
 }
 
 /* ---------- Formulaire générique ---------- */
@@ -485,7 +497,7 @@ function openForm(col, id, preset = {}){
     else input = `<input ${nm} type="${f.type === 'number' ? 'number' : f.type || 'text'}"${f.type === 'number' ? ' inputmode="decimal" step="any" min="0"' : ''} value="${esc(v)}"${f.ph ? ` placeholder="${esc(f.ph)}"` : ''}${req}>`;
     return `<label class="${f.full ? 'full' : ''}" for="f-${f.k}">${f.l}${f.req ? ' *' : ''}${input}</label>`;
   };
-  const extra = col === 'prospects' && id && obj.statut !== 'Client' ? `<button type="button" class="btn btn-ghost" id="convert">Devenu client →</button>` : '';
+  const extra = col === 'prospects' && id && obj.statut !== 'Client' ? `<button type="button" class="btn btn-ghost" id="copy-msg">Copier le message</button>${obj.instagram ? `<a class="btn btn-ghost" href="${esc(igUrl(obj.instagram))}" target="_blank" rel="noopener">Ouvrir Instagram</a>` : ''}<button type="button" class="btn btn-ghost" id="marquer">Marquer contacté</button><button type="button" class="btn btn-ghost" id="convert">Devenu client →</button>` : '';
   $('#modal-box').innerHTML = `<h3 id="modal-title">${id ? 'Modifier' : 'Ajouter'} ${LABELS[col] === 'demande' ? 'la' : 'le'} ${LABELS[col]}</h3>
     <form id="form" class="form" novalidate>${F[col].map(field).join('')}</form>
     <p class="err" id="form-err"></p>
@@ -512,7 +524,20 @@ function openForm(col, id, preset = {}){
     if (col === 'clients') { for (const c of ['demandes','events','paiements']) for (const x of DB[c].filter(x => x.clientId === id)) await api.del(c, x.id); go('clients'); }
     closeForm(); toast('Supprimé');
   };
-  if (extra) $('#convert').onclick = () => convertProspect(id);
+  if (extra) {
+    $('#convert').onclick = () => convertProspect(id);
+    $('#copy-msg').onclick = async () => {
+      const p = { ...obj, ...Object.fromEntries(new FormData($('#form')).entries()) };
+      try { await navigator.clipboard.writeText(prospectMessage(p)); toast('Message copié : colle-le dans Instagram'); }
+      catch (err) { $('#form-err').textContent = 'Copie impossible ici. Le message : ' + prospectMessage(p); }
+    };
+    $('#marquer').onclick = async () => {
+      const p = { ...obj, ...Object.fromEntries(new FormData($('#form')).entries()) };
+      const rel = new Date(today() + 'T12:00'); rel.setDate(rel.getDate() + 3);
+      await api.put('prospects', { ...p, id, statut: 'Contacté', contacteLe: today(), relanceLe: rel.toISOString().slice(0, 10) });
+      closeForm(); toast('Contacté aujourd\'hui, relance dans 3 jours');
+    };
+  }
 }
 function closeForm(){ $('#modal').classList.remove('open'); }
 function defaults(col){
@@ -531,10 +556,38 @@ async function afterSave(col, rec, before){
     if (c && rec.type === 'Mensuel') await api.put('clients', { ...c, prochainPaiement: addMonth(c.prochainPaiement || rec.date) });
   }
 }
+function openImport(){
+  $('#modal-box').innerHTML = `<h3 id="modal-title">Importer des prospects</h3>
+    <p style="color:var(--muted);font-size:.9rem;margin-bottom:10px">Une ligne par commerce : <b>Commerce | Secteur | Ville | Téléphone | Instagram | Notes</b>. Seul le nom est obligatoire. Les commerces déjà dans la liste sont ignorés.</p>
+    <form id="imp" class="form"><label class="full" for="imp-txt">Liste<textarea id="imp-txt" style="min-height:220px;font-size:14px" placeholder="DC Barber | Barbier | Saint-Léonard | 438 379-2227 | @dcbarber | Vérifier s'il a un site"></textarea></label>
+    <label for="imp-canal">Contacter par<select id="imp-canal">${['Instagram','Texto','En personne','Téléphone','Courriel'].map(c => `<option>${c}</option>`).join('')}</select></label></form>
+    <p class="err" id="form-err"></p>
+    <div class="modal-foot"><button type="button" class="btn btn-ghost" id="cancel">Annuler</button><button type="submit" form="imp" class="btn btn-gold">Importer</button></div>`;
+  $('#modal').classList.add('open');
+  $('#cancel').onclick = closeForm;
+  $('#imp').onsubmit = async e => {
+    e.preventDefault();
+    const deja = new Set(DB.prospects.map(p => (p.commerce || '').trim().toLowerCase()));
+    const lignes = $('#imp-txt').value.split('\n').map(l => l.trim()).filter(Boolean);
+    let n = 0, sautes = 0;
+    try {
+      for (const l of lignes) {
+        const [commerce, secteur, ville, tel, instagram, notes] = l.split('|').map(x => (x || '').trim());
+        if (!commerce || deja.has(commerce.toLowerCase())) { sautes++; continue; }
+        deja.add(commerce.toLowerCase());
+        await api.put('prospects', { id: uid(), commerce, secteur: SECTEURS.includes(secteur) ? secteur : (secteur ? 'Autre' : ''), ville, tel, instagram, notes, statut: 'À contacter', canal: $('#imp-canal').value, creeLe: nowIso() });
+        n++;
+      }
+      closeForm(); toast(`${n} prospect${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''}${sautes ? ` · ${sautes} ignoré${sautes > 1 ? 's' : ''}` : ''}`);
+      state.filter.prospects = 'À contacter'; render();
+    } catch (err) { $('#form-err').textContent = 'Erreur : ' + (err.code || err.message) + ` (${n} importés avant l'erreur)`; }
+  };
+}
+
 async function convertProspect(id){
   const p = DB.prospects.find(x => x.id === id);
   const cid = uid();
-  await api.put('clients', { id: cid, commerce: p.commerce, secteur: p.secteur, statut: 'En construction', tel: p.tel, adresse: p.ville, notes: p.notes, creeLe: nowIso() });
+  await api.put('clients', { id: cid, commerce: p.commerce, secteur: p.secteur, statut: 'En construction', tel: p.tel, adresse: p.ville, notes: [p.instagram ? 'Instagram : ' + p.instagram : '', p.notes || ''].filter(Boolean).join('\n'), creeLe: nowIso() });
   await api.put('prospects', { ...p, statut: 'Client' });
   await logEvent(cid, 'Changement', `Prospect converti en client (contacté le ${fmtDate(p.contacteLe)}${p.canal ? ' par ' + p.canal.toLowerCase() : ''}).`);
   closeForm(); toast('Nouveau client 🎉'); go('client', { clientId: cid });
@@ -560,9 +613,10 @@ function bindLogin(){
 function bindApp(){
   const root = $('#root');
   root.onclick = async e => {
-    const t = e.target.closest('[data-go],[data-client],[data-edit],[data-add],[data-filter],[data-tab-go],[data-done],[data-del-event],#logout');
+    const t = e.target.closest('[data-go],[data-client],[data-edit],[data-add],[data-filter],[data-tab-go],[data-done],[data-del-event],[data-import],#logout');
     if (!t) return;
     if (t.id === 'logout') return api.logout();
+    if (t.dataset.import) return openImport();
     if (t.dataset.done) { e.stopPropagation(); const d = DB.demandes.find(x => x.id === t.dataset.done); const before = { ...d }; const rec = { ...d, statut: 'Fait' }; await api.put('demandes', rec); await afterSave('demandes', rec, before); toast('Demande faite ✓'); return; }
     if (t.dataset.delEvent) { e.stopPropagation(); if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Confirmer ?'; return; } return api.del('events', t.dataset.delEvent); }
     if (t.dataset.go) { state.q = ''; return go(t.dataset.go); }
