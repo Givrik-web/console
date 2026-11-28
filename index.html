@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Console Givrik</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Givrik">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 30'%3E%3Crect width='38' height='30' fill='%230b0b0d'/%3E%3Cpath d='M2 28 L14 8 L22 20 L27 13 L36 28 Z' fill='none' stroke='%23d4a84b' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Console Givrik : outil interne pour gérer les clients, demandes, historique, paiements et prospects. */
+  :root{--bg:#0b0b0d;--bg2:#111114;--card:#17171b;--card2:#1d1d22;--line:#26262c;--gold:#d4a84b;--gold2:#f3d48a;--text:#ececec;--muted:#a3a3ad;--green:#4ade80;--orange:#f5a524;--red:#f87171;--blue:#7aa2ff;--r:14px;--safe-b:env(safe-area-inset-bottom,0px)}
+  *{box-sizing:border-box;margin:0;padding:0;min-width:0}
+  html,body{height:100%}
+  body{font:15px/1.5 'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow-x:clip}
+  button,input,select,textarea{font:inherit;color:inherit}
+  a{color:var(--gold)}
+  .bebas{font-family:'Bebas Neue','Arial Narrow',sans-serif;letter-spacing:.04em;font-weight:400}
+
+  /* Mise en page */
+  .app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+  .side{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);background:var(--bg2);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;font-family:'Bebas Neue','Arial Narrow',sans-serif;font-size:1.6rem;letter-spacing:.06em}
+  .brand small{display:block;font:500 .7rem 'Inter';letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-top:-4px}
+  .nav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;border:none;background:none;color:var(--muted);cursor:pointer;text-align:left;width:100%;font-weight:500}
+  .nav:hover{background:var(--card);color:var(--text)}
+  .nav.on{background:rgba(212,168,75,.12);color:var(--gold2)}
+  .nav svg{flex:0 0 18px}
+  .nav .count{margin-left:auto;font-size:.75rem;background:var(--card2);color:var(--muted);border-radius:20px;padding:1px 8px}
+  .nav.on .count{background:var(--gold);color:#111}
+  .side-foot{margin-top:auto;padding:12px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted);display:grid;gap:8px}
+  .main{padding:28px clamp(16px,3vw,40px) 120px;max-width:1240px;width:100%}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+  .top h1{font-family:'Bebas Neue','Arial Narrow',sans-serif;font-weight:400;font-size:2.4rem;letter-spacing:.04em;line-height:1;margin-right:auto}
+  .search{position:relative;flex:1 1 260px;max-width:380px}
+  .search input{width:100%;padding:11px 14px 11px 38px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid transparent;cursor:pointer;font-weight:600;font-size:.9rem;min-height:42px;white-space:nowrap}
+  .btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#111}
+  .btn-ghost{background:var(--card);border-color:var(--line);color:var(--text)}
+  .btn-ghost:hover{border-color:var(--gold)}
+  .btn-danger{background:none;border-color:rgba(248,113,113,.4);color:var(--red)}
+  .btn-sm{min-height:34px;padding:6px 12px;font-size:.82rem}
+  input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+  .demo-bar{background:rgba(212,168,75,.12);border:1px solid rgba(212,168,75,.4);color:var(--gold2);border-radius:10px;padding:10px 14px;font-size:.85rem;margin-bottom:18px}
+
+  /* Cartes du tableau de bord */
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+  .kpi span{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+  .kpi b{display:block;font-family:'Bebas Neue','Arial Narrow',sans-serif;font-weight:400;font-size:2.4rem;line-height:1.1;color:var(--gold2);margin-top:4px;white-space:nowrap}
+  .kpi small{color:var(--muted);font-size:.8rem}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+  .panel h2{font-size:1rem;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .panel h2 .count{font-size:.75rem;background:var(--card2);color:var(--muted);border-radius:20px;padding:1px 8px;font-weight:500}
+  .empty{color:var(--muted);font-size:.88rem;padding:10px 0}
+  .row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+  .row:first-of-type{border-top:none}
+  .row:hover .row-title{color:var(--gold2)}
+  .row-main{flex:1;min-width:0}
+  .row-title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row-sub{font-size:.82rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row-end{text-align:right;font-size:.82rem;color:var(--muted);white-space:nowrap}
+
+  /* Pastilles de statut */
+  .tag{display:inline-block;font-size:.72rem;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;border:1px solid transparent}
+  .t-gold{background:rgba(212,168,75,.14);color:var(--gold2);border-color:rgba(212,168,75,.3)}
+  .t-green{background:rgba(74,222,128,.12);color:var(--green);border-color:rgba(74,222,128,.3)}
+  .t-orange{background:rgba(245,165,36,.12);color:var(--orange);border-color:rgba(245,165,36,.3)}
+  .t-red{background:rgba(248,113,113,.12);color:var(--red);border-color:rgba(248,113,113,.3)}
+  .t-blue{background:rgba(122,162,255,.12);color:var(--blue);border-color:rgba(122,162,255,.3)}
+  .t-grey{background:var(--card2);color:var(--muted);border-color:var(--line)}
+
+  /* Listes (tableaux) */
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{padding:7px 13px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:pointer;font-size:.85rem;min-height:36px}
+  .chip.on{border-color:var(--gold);color:var(--gold2);background:rgba(212,168,75,.1)}
+  .table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .table th{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+  .table td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:.9rem}
+  .table tr:last-child td{border-bottom:none}
+  .table tbody tr{cursor:pointer}
+  .table tbody tr:hover td{background:var(--card2)}
+  .table .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cell-title{font-weight:600}
+  .cell-sub{font-size:.8rem;color:var(--muted)}
+  .late{color:var(--red);font-weight:600}
+  .soon{color:var(--orange);font-weight:600}
+
+  /* Fiche client */
+  .back{background:none;border:none;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;min-height:36px}
+  .back:hover{color:var(--text)}
+  .head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .head h1{font-family:'Bebas Neue','Arial Narrow',sans-serif;font-weight:400;font-size:2.6rem;letter-spacing:.03em;line-height:1}
+  .head .meta{color:var(--muted);font-size:.9rem;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .head .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+  .tab{padding:11px 14px;border:none;background:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;font-weight:600;white-space:nowrap;min-height:44px}
+  .tab.on{color:var(--gold2);border-bottom-color:var(--gold)}
+  .info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 28px}
+  .info div{padding:10px 0;border-bottom:1px solid var(--line)}
+  .info dt{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+  .info dd{margin-top:2px;overflow-wrap:anywhere}
+  .note-box{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .note-box select{padding:10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+  .note-box input{flex:1 1 220px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+  .timeline{list-style:none;position:relative;padding-left:22px}
+  .timeline::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .timeline li{position:relative;padding:0 0 16px}
+  .timeline li::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--gold)}
+  .timeline .when{font-size:.78rem;color:var(--muted)}
+  .timeline .what{margin-top:2px}
+  .timeline .del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.78rem;margin-left:8px}
+
+  /* Fenêtre de formulaire */
+  .modal-wrap{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:5vh 14px;z-index:50;overflow-y:auto}
+  .modal-wrap.open{display:flex}
+  .modal{background:var(--bg2);border:1px solid var(--line);border-radius:18px;width:min(620px,100%);padding:22px}
+  .modal h3{font-family:'Bebas Neue','Arial Narrow',sans-serif;font-weight:400;font-size:1.9rem;letter-spacing:.04em;margin-bottom:14px}
+  .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .form label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--muted);font-weight:600}
+  .form .full{grid-column:1/-1}
+  .form input,.form select,.form textarea{padding:11px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:16px;color:var(--text);font-weight:400}
+  .form textarea{min-height:90px;resize:vertical}
+  .modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+  .modal-foot .btn-danger{margin-right:auto}
+  .toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--card2);border:1px solid var(--gold);color:var(--text);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+
+  /* Connexion */
+  .login{min-height:100vh;display:grid;place-items:center;padding:20px}
+  .login-card{width:min(400px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:30px;display:grid;gap:14px}
+  .login-card h1{font-family:'Bebas Neue','Arial Narrow',sans-serif;font-weight:400;font-size:2.6rem;letter-spacing:.06em;line-height:1}
+  .login-card p{color:var(--muted);font-size:.9rem}
+  .login-card input{padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:16px}
+  .err{color:var(--red);font-size:.85rem;min-height:1.2em}
+
+  /* Barre du bas sur téléphone */
+  .bottom{display:none}
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr}
+    .side{display:none}
+    .bottom{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(17,17,20,.97);border-top:1px solid var(--line);padding:6px 4px calc(6px + var(--safe-b));justify-content:space-around}
+    .bottom .nav{flex-direction:column;gap:3px;padding:6px 4px;font-size:.68rem;width:auto;flex:1;align-items:center;min-height:52px}
+    .bottom .nav .count{display:none}
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid2{grid-template-columns:1fr}
+    .main{padding-top:20px}
+    .top h1{font-size:2rem}
+    .search{max-width:none;order:3;flex-basis:100%}
+  }
+  @media (max-width:640px){
+    .info,.form{grid-template-columns:1fr}
+    .table thead{display:none}
+    .table,.table tbody,.table tr,.table td{display:block;width:100%}
+    .table tr{padding:10px 14px;border-bottom:1px solid var(--line)}
+    .table tr:last-child{border-bottom:none}
+    .table td{border:none;padding:2px 0;text-align:left!important}
+    .table td.hide-m{display:none}
+    .head h1{font-size:2.1rem}
+    .head .actions{margin-left:0;width:100%}
+    .tab{padding:11px 9px;font-size:.88rem}
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="modal-wrap" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal" id="modal-box"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+/* =========================================================
+   RÉGLAGES
+   Tant que firebaseConfig n'est pas rempli, la console marche en
+   MODE DÉMO : les données restent dans ce navigateur seulement.
+   Ne pas y mettre de vraies données de clients avant Firebase.
+   ========================================================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyAsXNw-sNEzyRHTWSZszahCCATvgCKbO2c",
+  authDomain: "console-7fec7.firebaseapp.com",
+  projectId: "console-7fec7",
+  storageBucket: "console-7fec7.firebasestorage.app",
+  messagingSenderId: "390645761915",
+  appId: "1:390645761915:web:7e2579ddae4a8c029f1fde"
+};
+const TEAM = ['Hamidou', 'Cederic'];
+const DEMO = firebaseConfig.apiKey === 'A_REMPLACER';
+const LS_KEY = 'givrik-console-v1', ME_KEY = 'givrik-console-me';
+const COLS = ['clients', 'demandes', 'events', 'paiements', 'prospects'];
+
+/* ---------- Petits outils ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const nowIso = () => new Date().toISOString();
+const money = n => (Number(n) || 0).toLocaleString('fr-CA', {style:'currency', currency:'CAD', maximumFractionDigits: 0});
+const fmtDate = d => { if (!d) return '—'; const x = new Date(d.length === 10 ? d + 'T12:00' : d); return x.toLocaleDateString('fr-CA', {day:'numeric', month:'short', year: x.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'}); };
+const fmtDateTime = d => { const x = new Date(d); return x.toLocaleDateString('fr-CA', {day:'numeric', month:'short'}) + ' · ' + x.toLocaleTimeString('fr-CA', {hour:'2-digit', minute:'2-digit'}); };
+const daysFrom = d => d ? Math.round((new Date(d + 'T12:00') - new Date(today() + 'T12:00')) / 864e5) : null;
+const addMonth = d => { const x = new Date((d || today()) + 'T12:00'); x.setMonth(x.getMonth() + 1); return x.toISOString().slice(0, 10); };
+const dueClass = d => { const n = daysFrom(d); return n === null ? '' : n < 0 ? 'late' : n <= 3 ? 'soon' : ''; };
+const dueText = d => { const n = daysFrom(d); if (n === null) return '—'; if (n === 0) return "Aujourd'hui"; if (n === -1) return 'Hier'; if (n === 1) return 'Demain'; return n < 0 ? `En retard de ${-n} j` : `Dans ${n} j`; };
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
+const me = () => { try { return localStorage.getItem(ME_KEY) || TEAM[0]; } catch (e) { return TEAM[0]; } };
+
+const TAGS = {
+  'Actif':'t-green','En construction':'t-gold','En pause':'t-orange','Terminé':'t-grey',
+  'À faire':'t-orange','En cours':'t-blue','Fait':'t-green',
+  'À contacter':'t-grey','Contacté':'t-blue','À relancer':'t-orange','Rendez-vous':'t-gold','Client':'t-green','Pas intéressé':'t-red'
+};
+const tag = s => s ? `<span class="tag ${TAGS[s] || 't-grey'}">${esc(s)}</span>` : '';
+
+/* ---------- Formulaires ---------- */
+const SECTEURS = ['Barbier','Salon / esthétique','Ongles et cils','Lave-auto / esthétique auto','Restaurant','Rénovation','Autre'];
+const F = {
+  clients: [
+    {k:'commerce', l:'Commerce', req:1, full:1},
+    {k:'secteur', l:'Secteur', type:'select', opts:SECTEURS},
+    {k:'statut', l:'Statut', type:'select', opts:['En construction','Actif','En pause','Terminé']},
+    {k:'contact', l:'Personne contact'}, {k:'tel', l:'Téléphone', type:'tel'},
+    {k:'courriel', l:'Courriel', type:'email'}, {k:'adresse', l:'Adresse'},
+    {k:'site', l:'Site web', ph:'https://…'}, {k:'forfait', l:'Forfait', type:'select', opts:['Site vitrine','Site + réservation ou commande','Chatbot IA','Complet (site + réservation + chatbot)']},
+    {k:'miseEnPlace', l:'Mise en place ($)', type:'number'}, {k:'mensuel', l:'Entretien mensuel ($)', type:'number'},
+    {k:'debut', l:'Début du contrat', type:'date'}, {k:'prochainPaiement', l:'Prochain paiement', type:'date'},
+    {k:'notes', l:'Notes', type:'textarea', full:1}
+  ],
+  demandes: [
+    {k:'clientId', l:'Client', type:'client', req:1, full:1},
+    {k:'titre', l:'Demande', req:1, full:1, ph:'Ex. : changer les prix des coupes'},
+    {k:'details', l:'Détails', type:'textarea', full:1},
+    {k:'statut', l:'Statut', type:'select', opts:['À faire','En cours','Fait']},
+    {k:'responsable', l:'Qui s\'en occupe', type:'select', opts:TEAM},
+    {k:'echeance', l:'Pour le', type:'date'}
+  ],
+  paiements: [
+    {k:'clientId', l:'Client', type:'client', req:1, full:1},
+    {k:'montant', l:'Montant ($)', type:'number', req:1}, {k:'date', l:'Date', type:'date', req:1},
+    {k:'type', l:'Type', type:'select', opts:['Mensuel','Mise en place','Autre']},
+    {k:'moyen', l:'Moyen', type:'select', opts:['Virement Interac','Comptant','Carte','Autre']},
+    {k:'note', l:'Note', full:1}
+  ],
+  prospects: [
+    {k:'commerce', l:'Commerce', req:1, full:1},
+    {k:'secteur', l:'Secteur', type:'select', opts:SECTEURS}, {k:'ville', l:'Ville / quartier'},
+    {k:'tel', l:'Téléphone', type:'tel'}, {k:'siteActuel', l:'Site actuel'},
+    {k:'statut', l:'Statut', type:'select', opts:['À contacter','Contacté','À relancer','Rendez-vous','Pas intéressé','Client']},
+    {k:'canal', l:'Contacté par', type:'select', opts:['Texto','Instagram','En personne','Téléphone','Courriel']},
+    {k:'contacteLe', l:'Contacté le', type:'date'}, {k:'relanceLe', l:'Relance le', type:'date'},
+    {k:'notes', l:'Notes', type:'textarea', full:1}
+  ]
+};
+const LABELS = {clients:'client', demandes:'demande', paiements:'paiement', prospects:'prospect'};
+
+/* ---------- Données de départ (mode démo) ---------- */
+function seed(){
+  const hd = 'c-hdcuts', t = today();
+  const P = (commerce, secteur, ville, tel, siteActuel, notes) => ({id:uid(), commerce, secteur, ville, tel, siteActuel, statut:'Contacté', canal:'Texto', contacteLe:'2026-11-27', relanceLe:'2026-12-01', notes, creeLe:nowIso()});
+  return {
+    clients: [{id:hd, commerce:'HDCUTS Barbershop', secteur:'Barbier', statut:'En construction', contact:'YaniQ Yahya', tel:'438 308-0407', courriel:'', adresse:'860, rue Sauvé Est, Montréal', site:'https://hdcuts.givrik.com', forfait:'Site + réservation ou commande', miseEnPlace:'', mensuel:'', debut:'', prochainPaiement:'', notes:'Travaille seul. Prix d\'ami à définir (rabais de lancement).', creeLe:'2026-11-27T15:24:00Z'}],
+    demandes: [
+      {id:uid(), clientId:hd, titre:'Recevoir prix, durées, horaires et photos', details:'Message envoyé le 27 nov. En attente de sa réponse.', statut:'À faire', responsable:'Hamidou', echeance:'2026-12-01', creeLe:nowIso()},
+      {id:uid(), clientId:hd, titre:'Brancher la vraie base de données + textos', details:'Firebase, texto au barbier à chaque réservation, rappel au client la veille.', statut:'À faire', responsable:'Hamidou', echeance:'', creeLe:nowIso()},
+      {id:uid(), clientId:hd, titre:'Faire valider la politique de confidentialité', details:'YaniQ est désigné responsable.', statut:'À faire', responsable:'Cederic', echeance:'', creeLe:nowIso()}
+    ],
+    events: [
+      {id:uid(), clientId:hd, type:'Note', texte:'Intéressé après la démo, a envoyé son flyer HDCUTS.', date:'2026-11-27T15:24:00Z', auteur:'Hamidou'},
+      {id:uid(), clientId:hd, type:'Changement', texte:'Première version en ligne sur hdcuts.givrik.com.', date:'2026-11-28T03:50:00Z', auteur:'Hamidou'},
+      {id:uid(), clientId:hd, type:'Note', texte:'Message envoyé avec le lien et la liste des infos manquantes.', date:'2026-11-28T03:56:00Z', auteur:'Hamidou'}
+    ],
+    paiements: [],
+    prospects: [
+      P('Lave Auto Lido','Lave-auto / esthétique auto','Montréal (Rosemont)','(514) 439-3662','Aucun','4,8 ★ · 2 388 avis. Très populaire, aucun site : priorité.'),
+      P('Master barbershop','Barbier','Montréal (Saint-Michel)','(514) 703-1200','Aucun','Plusieurs barbiers : démo Fade Club.'),
+      P('All Starz Barbershop','Barbier','Montréal-Nord','(514) 321-2399','Aucun','Barbiers + coiffure + maquillage.'),
+      P('Rella Montreal','Barbier','Montréal (Saint-Michel)','(438) 410-9939','Aucun','Barbier + sneakers : lien avec SneakRenew.'),
+      P('HOT SPOT Barber shop & beauty salon','Barbier','Montréal-Nord','(438) 488-2147','Aucun','Peu d\'avis : un site les aiderait.'),
+      P('MY SPOT Barbershop','Barbier','Montréal-Nord','(514) 326-7775','Booksy seulement','Proposer site vitrine + chatbot qui renvoie à Booksy.'),
+      P('Lion barbershop','Barbier','Longueuil','(438) 364-9129','Fresha seulement','4,9 ★.'),
+      P('LEGENDARY BARBERSTUDIO','Barbier','Longueuil','(438) 439-2505','Linktree seulement','Tutoiement.'),
+      P('Beautysone Ongles & Spa','Ongles et cils','Montréal-Nord','(514) 575-9944','Facebook seulement','Démo Éclat Beauté.'),
+      P('Ongles 4 Saisons','Ongles et cils','Montréal-Nord','(514) 784-2005','Dashbooking seulement','Démo Éclat Beauté.'),
+      P('Ongles & Cils by Cherry','Ongles et cils','Laval','(581) 777-9810','Profil TressMee','Petite entreprise qui démarre.'),
+      P('Lave Auto Bleu Blanc Rouge','Lave-auto / esthétique auto','Longueuil','(450) 286-6666','Annuaire seulement','~800 avis. Démo Lustre Auto.'),
+      P('Lave-Auto Charland','Lave-auto / esthétique auto','Montréal (Ahuntsic)','(514) 387-7758','Site gratuit basique','Proposer une refonte.')
+    ]
+  };
+}
+
+/* ---------- Stockage : démo (navigateur) ou Firebase ---------- */
+let DB = {clients:[], demandes:[], events:[], paiements:[], prospects:[]};
+const api = {};
+if (DEMO) {
+  try { DB = JSON.parse(localStorage.getItem(LS_KEY)) || seed(); } catch (e) { DB = seed(); }
+  COLS.forEach(c => DB[c] = DB[c] || []);
+  const persist = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {} };
+  persist();
+  api.put = async (col, obj) => { const i = DB[col].findIndex(x => x.id === obj.id); if (i < 0) DB[col].push(obj); else DB[col][i] = obj; persist(); render(); };
+  api.del = async (col, id) => { DB[col] = DB[col].filter(x => x.id !== id); persist(); render(); };
+  api.start = () => { state.user = me(); render(); };
+  api.logout = () => { state.user = null; render(); };
+} else {
+  let fb;
+  api.start = async () => {
+    const [{ initializeApp }, auth, fs] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js")]);
+    const app = initializeApp(firebaseConfig);
+    fb = { auth: auth.getAuth(app), db: fs.getFirestore(app), A: auth, S: fs };
+    let unsubs = [];
+    auth.onAuthStateChanged(fb.auth, user => {
+      unsubs.forEach(u => u()); unsubs = []; state.ready = true;
+      if (!user) { state.user = null; render(); return; }
+      const name = TEAM.find(n => user.email && user.email.toLowerCase().startsWith(n.toLowerCase())) || user.email;
+      state.user = name;
+      COLS.forEach(c => unsubs.push(fs.onSnapshot(fs.collection(fb.db, c), snap => { DB[c] = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err => toast('Accès refusé : ' + err.code))));
+      render();
+    });
+  };
+  api.login = (email, pass) => fb.A.signInWithEmailAndPassword(fb.auth, email, pass);
+  api.logout = () => fb.A.signOut(fb.auth);
+  api.put = (col, obj) => { const { id, ...rest } = obj; return fb.S.setDoc(fb.S.doc(fb.db, col, id), rest); };
+  api.del = (col, id) => fb.S.deleteDoc(fb.S.doc(fb.db, col, id));
+}
+
+/* ---------- État de l'interface ---------- */
+const state = { ready: DEMO, user: null, view: 'dash', clientId: null, tab: 'infos', q: '', filter: {} };
+const go = (view, extra = {}) => { Object.assign(state, { view, clientId: null, tab: 'infos' }, extra); render(); window.scrollTo(0, 0); };
+const clientName = id => (DB.clients.find(c => c.id === id) || {}).commerce || 'Client supprimé';
+const logEvent = (clientId, type, texte) => api.put('events', { id: uid(), clientId, type, texte, date: nowIso(), auteur: state.user || me() });
+const match = (obj, keys) => !state.q || keys.some(k => String(obj[k] || '').toLowerCase().includes(state.q.toLowerCase()));
+
+/* ---------- Icônes ---------- */
+const I = {
+  dash:'<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  clients:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>',
+  demandes:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  paiements:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  prospects:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', back:'<path d="M15 18l-6-6 6-6"/>'
+};
+const ico = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+
+/* ---------- Calculs ---------- */
+function stats(){
+  const actifs = DB.clients.filter(c => c.statut === 'Actif');
+  const mrr = actifs.reduce((s, c) => s + (Number(c.mensuel) || 0), 0);
+  const m = today().slice(0, 7);
+  const encaisse = DB.paiements.filter(p => (p.date || '').startsWith(m)).reduce((s, p) => s + (Number(p.montant) || 0), 0);
+  const ouvertes = DB.demandes.filter(d => d.statut !== 'Fait');
+  const relances = DB.prospects.filter(p => p.relanceLe && !['Pas intéressé','Client'].includes(p.statut) && daysFrom(p.relanceLe) <= 0);
+  const aPayer = DB.clients.filter(c => c.statut === 'Actif' && c.prochainPaiement && daysFrom(c.prochainPaiement) <= 7);
+  return { actifs, mrr, encaisse, ouvertes, relances, aPayer };
+}
+
+/* ---------- Affichage ---------- */
+function render(){
+  const root = $('#root');
+  if (!state.ready) { root.innerHTML = '<div class="login"><p style="color:var(--muted)">Chargement…</p></div>'; return; }
+  if (!state.user) { root.innerHTML = loginView(); bindLogin(); return; }
+  const s = stats();
+  const counts = { clients: DB.clients.length, demandes: s.ouvertes.length, paiements: s.aPayer.length, prospects: DB.prospects.filter(p => !['Pas intéressé','Client'].includes(p.statut)).length };
+  const navs = [['dash','Tableau de bord'],['clients','Clients'],['demandes','Demandes'],['paiements','Paiements'],['prospects','Prospects']];
+  const navBtn = ([k, l], short) => `<button class="nav${state.view === k || (k === 'clients' && state.view === 'client') ? ' on' : ''}" data-go="${k}" ${state.view === k ? 'aria-current="page"' : ''}>${ico(k)}<span>${short && k === 'dash' ? 'Accueil' : l}</span>${counts[k] !== undefined ? `<span class="count">${counts[k]}</span>` : ''}</button>`;
+  const views = { dash: dashView, clients: clientsView, client: clientView, demandes: demandesView, paiements: paiementsView, prospects: prospectsView };
+  root.innerHTML = `<div class="app">
+    <aside class="side"><div class="brand"><svg width="30" height="24" viewBox="0 0 38 30" fill="none" aria-hidden="true"><path d="M2 28 L14 8 L22 20 L27 13 L36 28 Z" stroke="#d4a84b" stroke-width="2.2" stroke-linejoin="round"/><circle cx="29" cy="5" r="2.2" fill="#d4a84b"/></svg><div>GIVRI<span style="color:var(--gold)">K</span><small>Console</small></div></div>
+      ${navs.map(n => navBtn(n)).join('')}
+      <div class="side-foot"><span>Connecté : <b style="color:var(--text)">${esc(state.user)}</b></span>${DEMO ? `<label style="display:flex;gap:6px;align-items:center">Je suis <select id="who" class="btn-sm" style="background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px">${TEAM.map(t => `<option${t === state.user ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}<button class="btn btn-ghost btn-sm" id="logout">${DEMO ? 'Verrouiller' : 'Se déconnecter'}</button></div>
+    </aside>
+    <main class="main">${DEMO ? '<div class="demo-bar"><b>Mode démo.</b> Les données restent dans ce navigateur. N\'y entrez pas de vraies données de clients avant le branchement de la base de données sécurisée.</div>' : ''}${(views[state.view] || dashView)(s)}</main>
+    <nav class="bottom" aria-label="Navigation">${navs.map(n => navBtn(n, true)).join('')}</nav>
+  </div>`;
+  bindApp();
+}
+
+function topBar(title, addCol, searchPh){
+  return `<div class="top"><h1>${title}</h1>${searchPh ? `<label class="search"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden">Rechercher</span>${ico('prospects', 16)}<input id="q" type="search" placeholder="${searchPh}" value="${esc(state.q)}"></label>` : ''}${addCol ? `<button class="btn btn-gold" data-add="${addCol}">${ico('plus', 16)} Ajouter ${LABELS[addCol] === 'demande' ? 'une' : 'un'} ${LABELS[addCol]}</button>` : ''}</div>`;
+}
+
+function dashView(s){
+  const dem = [...s.ouvertes].sort((a, b) => (a.echeance || '9999').localeCompare(b.echeance || '9999')).slice(0, 6);
+  const rel = [...s.relances].sort((a, b) => a.relanceLe.localeCompare(b.relanceLe)).slice(0, 6);
+  const recent = [...DB.events].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  const importer = !DEMO && !DB.clients.length && !DB.prospects.length ? `<div class="panel" style="margin-bottom:18px"><h2>Base de données vide</h2><p class="empty">Importer HDCUTS (client) et les 13 prospects contactés le 27 novembre ?</p><button class="btn btn-gold btn-sm" id="seed">Importer les données de départ</button></div>` : '';
+  return `${topBar(`Bonjour ${esc(state.user)}`, null, null)}${importer}
+  <div class="kpis">
+    <div class="kpi"><span>Revenu mensuel</span><b>${money(s.mrr)}</b><small>${s.actifs.length} client${s.actifs.length > 1 ? 's' : ''} actif${s.actifs.length > 1 ? 's' : ''}</small></div>
+    <div class="kpi"><span>Encaissé ce mois</span><b>${money(s.encaisse)}</b><small>Paiements enregistrés</small></div>
+    <div class="kpi"><span>Demandes ouvertes</span><b>${s.ouvertes.length}</b><small>${s.ouvertes.filter(d => d.echeance && daysFrom(d.echeance) < 0).length} en retard</small></div>
+    <div class="kpi"><span>Relances à faire</span><b>${s.relances.length}</b><small>Prospects à recontacter</small></div>
+  </div>
+  <div class="grid2">
+    <section class="panel"><h2>Demandes à faire <span class="count">${s.ouvertes.length}</span></h2>${dem.length ? dem.map(d => `<div class="row" data-client="${d.clientId}" data-tab="demandes"><div class="row-main"><div class="row-title">${esc(d.titre)}</div><div class="row-sub">${esc(clientName(d.clientId))} · ${esc(d.responsable || '—')}</div></div><div class="row-end">${tag(d.statut)}<div class="${dueClass(d.echeance)}">${d.echeance ? dueText(d.echeance) : ''}</div></div></div>`).join('') : '<p class="empty">Rien à faire. 🎉</p>'}</section>
+    <section class="panel"><h2>Relances prospects <span class="count">${s.relances.length}</span></h2>${rel.length ? rel.map(p => `<div class="row" data-edit="prospects" data-id="${p.id}"><div class="row-main"><div class="row-title">${esc(p.commerce)}</div><div class="row-sub">${esc(p.tel || '')} · ${esc(p.ville || '')}</div></div><div class="row-end ${dueClass(p.relanceLe)}">${dueText(p.relanceLe)}</div></div>`).join('') : `<p class="empty">Aucune relance due aujourd'hui. Prochaine : ${(() => { const n = DB.prospects.filter(p => p.relanceLe && !['Pas intéressé','Client'].includes(p.statut)).sort((a, b) => a.relanceLe.localeCompare(b.relanceLe))[0]; return n ? `${esc(n.commerce)}, ${fmtDate(n.relanceLe)}` : '—'; })()}</p>`}</section>
+    <section class="panel"><h2>Paiements à venir <span class="count">${s.aPayer.length}</span></h2>${s.aPayer.length ? s.aPayer.map(c => `<div class="row" data-client="${c.id}" data-tab="paiements"><div class="row-main"><div class="row-title">${esc(c.commerce)}</div><div class="row-sub">${money(c.mensuel)} / mois</div></div><div class="row-end ${dueClass(c.prochainPaiement)}">${dueText(c.prochainPaiement)}</div></div>`).join('') : '<p class="empty">Aucun paiement prévu dans les 7 prochains jours.</p>'}</section>
+    <section class="panel"><h2>Activité récente</h2>${recent.length ? recent.map(e => `<div class="row" data-client="${e.clientId}" data-tab="historique"><div class="row-main"><div class="row-title">${esc(clientName(e.clientId))}</div><div class="row-sub">${esc(e.type)} · ${esc(e.texte)}</div></div><div class="row-end">${fmtDate(e.date)}</div></div>`).join('') : '<p class="empty">Aucune activité.</p>'}</section>
+  </div>`;
+}
+
+function chips(group, values){
+  const cur = state.filter[group] || 'Tous';
+  return `<div class="filters" role="group" aria-label="Filtrer">${['Tous', ...values].map(v => `<button class="chip${cur === v ? ' on' : ''}" data-filter="${group}" data-val="${esc(v)}" aria-pressed="${cur === v}">${esc(v)}</button>`).join('')}</div>`;
+}
+const byFilter = (list, group, key) => { const f = state.filter[group]; return !f || f === 'Tous' ? list : list.filter(x => x[key] === f); };
+
+function clientsView(){
+  const list = byFilter(DB.clients, 'clients', 'statut').filter(c => match(c, ['commerce','contact','tel','secteur','adresse','site'])).sort((a, b) => a.commerce.localeCompare(b.commerce));
+  return `${topBar('Clients', 'clients', 'Rechercher un client, un numéro…')}${chips('clients', ['Actif','En construction','En pause','Terminé'])}
+  ${list.length ? `<table class="table"><thead><tr><th>Commerce</th><th>Statut</th><th>Forfait</th><th class="num">Mensuel</th><th>Prochain paiement</th><th>Demandes</th></tr></thead><tbody>
+  ${list.map(c => { const o = DB.demandes.filter(d => d.clientId === c.id && d.statut !== 'Fait').length; return `<tr data-client="${c.id}"><td><div class="cell-title">${esc(c.commerce)}</div><div class="cell-sub">${esc(c.contact || '')}${c.tel ? ' · ' + esc(c.tel) : ''}</div></td><td>${tag(c.statut)}</td><td class="hide-m">${esc(c.forfait || '—')}</td><td class="num">${c.mensuel ? money(c.mensuel) : '—'}</td><td class="hide-m ${c.statut === 'Actif' ? dueClass(c.prochainPaiement) : ''}">${fmtDate(c.prochainPaiement)}</td><td class="hide-m">${o ? `<span class="tag t-orange">${o} ouverte${o > 1 ? 's' : ''}</span>` : '—'}</td></tr>`; }).join('')}
+  </tbody></table>` : `<div class="panel"><p class="empty">${state.q ? 'Aucun client ne correspond à la recherche.' : 'Aucun client pour l\'instant. Ajoutez-en un, ou convertissez un prospect.'}</p></div>`}`;
+}
+
+function clientView(){
+  const c = DB.clients.find(x => x.id === state.clientId);
+  if (!c) return `<p class="empty">Client introuvable.</p>`;
+  const dem = DB.demandes.filter(d => d.clientId === c.id).sort((a, b) => (a.statut === 'Fait') - (b.statut === 'Fait') || (a.echeance || '9999').localeCompare(b.echeance || '9999'));
+  const ev = DB.events.filter(e => e.clientId === c.id).sort((a, b) => b.date.localeCompare(a.date));
+  const pay = DB.paiements.filter(p => p.clientId === c.id).sort((a, b) => b.date.localeCompare(a.date));
+  const total = pay.reduce((s, p) => s + (Number(p.montant) || 0), 0);
+  const tabs = [['infos','Infos'],['demandes',`Demandes (${dem.filter(d => d.statut !== 'Fait').length})`],['historique',`Historique (${ev.length})`],['paiements',`Paiements (${pay.length})`]];
+  const site = c.site ? `<a href="${esc(c.site)}" target="_blank" rel="noopener">${esc(c.site.replace(/^https?:\/\//, ''))}</a>` : '—';
+  let body = '';
+  if (state.tab === 'infos') {
+    const rows = [['Contact', esc(c.contact) || '—'], ['Téléphone', c.tel ? `<a href="tel:${esc(c.tel.replace(/[^\d+]/g, ''))}">${esc(c.tel)}</a>` : '—'], ['Courriel', c.courriel ? `<a href="mailto:${esc(c.courriel)}">${esc(c.courriel)}</a>` : '—'], ['Adresse', esc(c.adresse) || '—'], ['Site', site], ['Secteur', esc(c.secteur) || '—'], ['Forfait', esc(c.forfait) || '—'], ['Mise en place', c.miseEnPlace ? money(c.miseEnPlace) : '—'], ['Entretien mensuel', c.mensuel ? money(c.mensuel) + ' / mois' : '—'], ['Début du contrat', fmtDate(c.debut)], ['Prochain paiement', `<span class="${dueClass(c.prochainPaiement)}">${fmtDate(c.prochainPaiement)}</span>`], ['Total payé', money(total)]];
+    body = `<dl class="info">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${c.notes ? `<div class="panel" style="margin-top:16px"><h2>Notes</h2><p style="white-space:pre-wrap">${esc(c.notes)}</p></div>` : ''}`;
+  } else if (state.tab === 'demandes') {
+    body = `<button class="btn btn-gold btn-sm" data-add="demandes" data-for="${c.id}" style="margin-bottom:14px">${ico('plus', 14)} Nouvelle demande</button>
+      ${dem.length ? `<div class="panel">${dem.map(d => `<div class="row" data-edit="demandes" data-id="${d.id}"><div class="row-main"><div class="row-title" style="${d.statut === 'Fait' ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(d.titre)}</div><div class="row-sub">${esc(d.responsable || '—')}${d.details ? ' · ' + esc(d.details) : ''}</div></div><div class="row-end">${tag(d.statut)}${d.statut !== 'Fait' ? `<div class="${dueClass(d.echeance)}">${d.echeance ? dueText(d.echeance) : ''}</div><button class="btn btn-ghost btn-sm" data-done="${d.id}" style="margin-top:6px">Marquer fait</button>` : ''}</div></div>`).join('')}</div>` : '<p class="empty">Aucune demande pour ce client.</p>'}`;
+  } else if (state.tab === 'historique') {
+    body = `<form class="note-box" id="note-form"><label class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden" for="note-type">Type</label><select id="note-type">${['Note','Appel','Rencontre','Changement'].map(t => `<option>${t}</option>`).join('')}</select><label class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden" for="note-text">Texte</label><input id="note-text" placeholder="Ajouter une note à l'historique…" autocomplete="off"><button class="btn btn-gold btn-sm" type="submit">Ajouter</button></form>
+      ${ev.length ? `<ol class="timeline">${ev.map(e => `<li><div class="when">${fmtDateTime(e.date)} · ${esc(e.auteur || '')}<button class="del" data-del-event="${e.id}" aria-label="Supprimer cette entrée">Supprimer</button></div><div class="what"><b>${esc(e.type)}</b> — ${esc(e.texte)}</div></li>`).join('')}</ol>` : '<p class="empty">Aucun historique pour l\'instant.</p>'}`;
+  } else {
+    body = `<button class="btn btn-gold btn-sm" data-add="paiements" data-for="${c.id}" style="margin-bottom:14px">${ico('plus', 14)} Enregistrer un paiement</button>
+      ${pay.length ? `<table class="table"><thead><tr><th>Date</th><th>Type</th><th>Moyen</th><th class="num">Montant</th></tr></thead><tbody>${pay.map(p => `<tr data-edit="paiements" data-id="${p.id}"><td>${fmtDate(p.date)}</td><td>${esc(p.type || '')}</td><td>${esc(p.moyen || '')}</td><td class="num">${money(p.montant)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">Aucun paiement enregistré.</p>'}`;
+  }
+  return `<button class="back" data-go="clients">${ico('back', 16)} Tous les clients</button>
+  <div class="head"><div><h1>${esc(c.commerce)}</h1><div class="meta">${tag(c.statut)}${c.secteur ? `<span>${esc(c.secteur)}</span>` : ''}${c.site ? `<span>· ${site}</span>` : ''}</div></div>
+  <div class="actions"><button class="btn btn-ghost" data-edit="clients" data-id="${c.id}">Modifier</button><button class="btn btn-gold" data-add="demandes" data-for="${c.id}">${ico('plus', 16)} Demande</button></div></div>
+  <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab${state.tab === k ? ' on' : ''}" role="tab" aria-selected="${state.tab === k}" data-tab-go="${k}">${l}</button>`).join('')}</div>${body}`;
+}
+
+function demandesView(){
+  const list = byFilter(DB.demandes, 'demandes', 'statut').filter(d => match({ ...d, client: clientName(d.clientId) }, ['titre','details','client','responsable']))
+    .sort((a, b) => (a.statut === 'Fait') - (b.statut === 'Fait') || (a.echeance || '9999').localeCompare(b.echeance || '9999'));
+  return `${topBar('Demandes', 'demandes', 'Rechercher une demande…')}${chips('demandes', ['À faire','En cours','Fait'])}
+  ${list.length ? `<table class="table"><thead><tr><th>Demande</th><th>Client</th><th>Qui</th><th>Statut</th><th>Pour le</th></tr></thead><tbody>${list.map(d => `<tr data-edit="demandes" data-id="${d.id}"><td><div class="cell-title">${esc(d.titre)}</div>${d.details ? `<div class="cell-sub">${esc(d.details)}</div>` : ''}</td><td>${esc(clientName(d.clientId))}</td><td class="hide-m">${esc(d.responsable || '—')}</td><td>${tag(d.statut)}</td><td class="${d.statut !== 'Fait' ? dueClass(d.echeance) : ''}">${d.echeance ? fmtDate(d.echeance) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="panel"><p class="empty">Aucune demande${state.q ? ' ne correspond à la recherche' : ''}.</p></div>`}`;
+}
+
+function paiementsView(s){
+  const actifs = DB.clients.filter(c => c.statut === 'Actif').sort((a, b) => (a.prochainPaiement || '9999').localeCompare(b.prochainPaiement || '9999'));
+  const list = [...DB.paiements].filter(p => match({ ...p, client: clientName(p.clientId) }, ['client','note','type'])).sort((a, b) => b.date.localeCompare(a.date));
+  return `${topBar('Paiements', 'paiements', 'Rechercher un paiement…')}
+  <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><span>Revenu mensuel</span><b>${money(s.mrr)}</b></div><div class="kpi"><span>Encaissé ce mois</span><b>${money(s.encaisse)}</b></div><div class="kpi"><span>Total encaissé</span><b>${money(DB.paiements.reduce((t, p) => t + (Number(p.montant) || 0), 0))}</b></div></div>
+  <section class="panel" style="margin-bottom:18px"><h2>Abonnements actifs <span class="count">${actifs.length}</span></h2>${actifs.length ? actifs.map(c => `<div class="row" data-client="${c.id}" data-tab="paiements"><div class="row-main"><div class="row-title">${esc(c.commerce)}</div><div class="row-sub">${money(c.mensuel)} / mois · ${esc(c.forfait || '')}</div></div><div class="row-end ${dueClass(c.prochainPaiement)}">${c.prochainPaiement ? dueText(c.prochainPaiement) : 'Date à définir'}</div></div>`).join('') : '<p class="empty">Aucun client actif pour l\'instant. Passez un client en « Actif » et indiquez son montant mensuel.</p>'}</section>
+  ${list.length ? `<table class="table"><thead><tr><th>Date</th><th>Client</th><th>Type</th><th class="num">Montant</th></tr></thead><tbody>${list.map(p => `<tr data-edit="paiements" data-id="${p.id}"><td>${fmtDate(p.date)}</td><td>${esc(clientName(p.clientId))}</td><td>${esc(p.type || '')}</td><td class="num">${money(p.montant)}</td></tr>`).join('')}</tbody></table>` : '<div class="panel"><p class="empty">Aucun paiement enregistré.</p></div>'}`;
+}
+
+function prospectsView(){
+  const list = byFilter(DB.prospects, 'prospects', 'statut').filter(p => match(p, ['commerce','ville','tel','secteur','notes']))
+    .sort((a, b) => (a.relanceLe || '9999').localeCompare(b.relanceLe || '9999'));
+  return `${topBar('Prospects', 'prospects', 'Rechercher un commerce, une ville…')}${chips('prospects', ['À contacter','Contacté','À relancer','Rendez-vous','Pas intéressé','Client'])}
+  ${list.length ? `<table class="table"><thead><tr><th>Commerce</th><th>Statut</th><th>Site actuel</th><th>Contacté</th><th>Relance</th></tr></thead><tbody>${list.map(p => `<tr data-edit="prospects" data-id="${p.id}"><td><div class="cell-title">${esc(p.commerce)}</div><div class="cell-sub">${esc(p.secteur || '')}${p.ville ? ' · ' + esc(p.ville) : ''}${p.tel ? ' · ' + esc(p.tel) : ''}</div></td><td>${tag(p.statut)}</td><td class="hide-m">${esc(p.siteActuel || '—')}</td><td class="hide-m">${fmtDate(p.contacteLe)}${p.canal ? ` <span class="cell-sub">(${esc(p.canal)})</span>` : ''}</td><td class="${['Pas intéressé','Client'].includes(p.statut) ? '' : dueClass(p.relanceLe)}">${p.relanceLe ? fmtDate(p.relanceLe) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="panel"><p class="empty">Aucun prospect${state.q ? ' ne correspond à la recherche' : ''}.</p></div>`}`;
+}
+
+/* ---------- Formulaire générique ---------- */
+function openForm(col, id, preset = {}){
+  const obj = id ? { ...DB[col].find(x => x.id === id) } : { ...defaults(col), ...preset };
+  const field = f => {
+    const v = obj[f.k] ?? '', req = f.req ? ' required' : '', nm = `name="${f.k}" id="f-${f.k}"`;
+    let input;
+    if (f.type === 'select') input = `<select ${nm}${req}>${f.opts.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    else if (f.type === 'client') input = `<select ${nm}${req}><option value="">Choisir…</option>${[...DB.clients].sort((a, b) => a.commerce.localeCompare(b.commerce)).map(c => `<option value="${c.id}"${c.id === v ? ' selected' : ''}>${esc(c.commerce)}</option>`).join('')}</select>`;
+    else if (f.type === 'textarea') input = `<textarea ${nm}${req}>${esc(v)}</textarea>`;
+    else input = `<input ${nm} type="${f.type === 'number' ? 'number' : f.type || 'text'}"${f.type === 'number' ? ' inputmode="decimal" step="any" min="0"' : ''} value="${esc(v)}"${f.ph ? ` placeholder="${esc(f.ph)}"` : ''}${req}>`;
+    return `<label class="${f.full ? 'full' : ''}" for="f-${f.k}">${f.l}${f.req ? ' *' : ''}${input}</label>`;
+  };
+  const extra = col === 'prospects' && id && obj.statut !== 'Client' ? `<button type="button" class="btn btn-ghost" id="convert">Devenu client →</button>` : '';
+  $('#modal-box').innerHTML = `<h3 id="modal-title">${id ? 'Modifier' : 'Ajouter'} ${LABELS[col] === 'demande' ? 'la' : 'le'} ${LABELS[col]}</h3>
+    <form id="form" class="form" novalidate>${F[col].map(field).join('')}</form>
+    <p class="err" id="form-err"></p>
+    <div class="modal-foot">${id ? '<button type="button" class="btn btn-danger" id="del">Supprimer</button>' : ''}${extra}<button type="button" class="btn btn-ghost" id="cancel">Annuler</button><button type="submit" form="form" class="btn btn-gold">Enregistrer</button></div>`;
+  $('#modal').classList.add('open');
+  setTimeout(() => { const first = $('#modal-box').querySelector('input:not([type=hidden]),select,textarea'); first && first.focus(); }, 30);
+  $('#cancel').onclick = closeForm;
+  $('#form').onsubmit = async e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target).entries());
+    const missing = F[col].filter(f => f.req && !String(data[f.k] || '').trim());
+    if (missing.length) { $('#form-err').textContent = 'À remplir : ' + missing.map(f => f.l).join(', '); return; }
+    const before = id ? DB[col].find(x => x.id === id) : null;
+    const rec = { ...obj, ...data, id: id || uid(), creeLe: obj.creeLe || nowIso() };
+    try {
+      await api.put(col, rec);
+      await afterSave(col, rec, before);
+      closeForm(); toast(id ? 'Modifié' : 'Ajouté');
+    } catch (err) { $('#form-err').textContent = 'Erreur : ' + (err.code || err.message); }
+  };
+  if (id) $('#del').onclick = async () => {
+    if ($('#del').dataset.sure !== '1') { $('#del').dataset.sure = '1'; $('#del').textContent = 'Confirmer la suppression'; return; }
+    await api.del(col, id);
+    if (col === 'clients') { for (const c of ['demandes','events','paiements']) for (const x of DB[c].filter(x => x.clientId === id)) await api.del(c, x.id); go('clients'); }
+    closeForm(); toast('Supprimé');
+  };
+  if (extra) $('#convert').onclick = () => convertProspect(id);
+}
+function closeForm(){ $('#modal').classList.remove('open'); }
+function defaults(col){
+  return { clients: { statut: 'En construction' }, demandes: { statut: 'À faire', responsable: state.user || me() }, paiements: { date: today(), type: 'Mensuel', moyen: 'Virement Interac' }, prospects: { statut: 'À contacter', canal: 'Texto' } }[col] || {};
+}
+
+/* Ce que l'enregistrement déclenche : historique automatique, prochain paiement, etc. */
+async function afterSave(col, rec, before){
+  if (col === 'clients' && !before) await logEvent(rec.id, 'Changement', 'Fiche client créée.');
+  if (col === 'clients' && before && before.statut !== rec.statut) await logEvent(rec.id, 'Changement', `Statut : ${before.statut} → ${rec.statut}.`);
+  if (col === 'demandes' && !before) await logEvent(rec.clientId, 'Demande', `Nouvelle demande : ${rec.titre}.`);
+  if (col === 'demandes' && before && before.statut !== rec.statut) await logEvent(rec.clientId, 'Demande', `« ${rec.titre} » : ${rec.statut}.`);
+  if (col === 'paiements' && !before) {
+    await logEvent(rec.clientId, 'Paiement', `${money(rec.montant)} reçu (${rec.type}${rec.moyen ? ', ' + rec.moyen : ''}).`);
+    const c = DB.clients.find(x => x.id === rec.clientId);
+    if (c && rec.type === 'Mensuel') await api.put('clients', { ...c, prochainPaiement: addMonth(c.prochainPaiement || rec.date) });
+  }
+}
+async function convertProspect(id){
+  const p = DB.prospects.find(x => x.id === id);
+  const cid = uid();
+  await api.put('clients', { id: cid, commerce: p.commerce, secteur: p.secteur, statut: 'En construction', tel: p.tel, adresse: p.ville, notes: p.notes, creeLe: nowIso() });
+  await api.put('prospects', { ...p, statut: 'Client' });
+  await logEvent(cid, 'Changement', `Prospect converti en client (contacté le ${fmtDate(p.contacteLe)}${p.canal ? ' par ' + p.canal.toLowerCase() : ''}).`);
+  closeForm(); toast('Nouveau client 🎉'); go('client', { clientId: cid });
+}
+
+/* ---------- Connexion ---------- */
+function loginView(){
+  return `<div class="login"><form class="login-card" id="login"><h1>GIVRI<span style="color:var(--gold)">K</span> <span style="color:var(--muted);font-size:1.4rem">Console</span></h1>
+    ${DEMO ? `<p>Mode démo : les données restent dans ce navigateur. Choisissez qui vous êtes.</p><select id="login-who" style="padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">${TEAM.map(t => `<option${t === me() ? ' selected' : ''}>${t}</option>`).join('')}</select>`
+    : `<p>Accès réservé à l'équipe Givrik.</p><input id="login-email" type="email" autocomplete="username" placeholder="Courriel" required><input id="login-pass" type="password" autocomplete="current-password" placeholder="Mot de passe" required>`}
+    <p class="err" id="login-err"></p><button class="btn btn-gold" type="submit">Entrer</button></form></div>`;
+}
+function bindLogin(){
+  $('#login').onsubmit = async e => {
+    e.preventDefault();
+    if (DEMO) { const w = $('#login-who').value; try { localStorage.setItem(ME_KEY, w); } catch (x) {} state.user = w; render(); return; }
+    try { await api.login($('#login-email').value.trim(), $('#login-pass').value); }
+    catch (err) { $('#login-err').textContent = 'Courriel ou mot de passe incorrect.'; }
+  };
+}
+
+/* ---------- Événements ---------- */
+function bindApp(){
+  const root = $('#root');
+  root.onclick = async e => {
+    const t = e.target.closest('[data-go],[data-client],[data-edit],[data-add],[data-filter],[data-tab-go],[data-done],[data-del-event],#logout');
+    if (!t) return;
+    if (t.id === 'logout') return api.logout();
+    if (t.dataset.done) { e.stopPropagation(); const d = DB.demandes.find(x => x.id === t.dataset.done); const before = { ...d }; const rec = { ...d, statut: 'Fait' }; await api.put('demandes', rec); await afterSave('demandes', rec, before); toast('Demande faite ✓'); return; }
+    if (t.dataset.delEvent) { e.stopPropagation(); if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Confirmer ?'; return; } return api.del('events', t.dataset.delEvent); }
+    if (t.dataset.go) { state.q = ''; return go(t.dataset.go); }
+    if (t.dataset.add) return openForm(t.dataset.add, null, t.dataset.for ? { clientId: t.dataset.for } : {});
+    if (t.dataset.edit) return openForm(t.dataset.edit, t.dataset.id);
+    if (t.dataset.client) { state.q = ''; return go('client', { clientId: t.dataset.client, tab: t.dataset.tab || 'infos' }); }
+    if (t.dataset.filter) { state.filter[t.dataset.filter] = t.dataset.val; return render(); }
+    if (t.dataset.tabGo) { state.tab = t.dataset.tabGo; return render(); }
+  };
+  const q = $('#q');
+  if (q) { q.oninput = () => { state.q = q.value; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); }; }
+  const sd = $('#seed');
+  if (sd) sd.onclick = async () => { sd.disabled = true; sd.textContent = 'Importation…'; try { const d = seed(); for (const c of COLS) for (const x of d[c]) await api.put(c, x); toast('Données importées'); } catch (err) { toast('Erreur : ' + (err.code || err.message)); sd.disabled = false; } };
+  const who = $('#who');
+  if (who) who.onchange = () => { try { localStorage.setItem(ME_KEY, who.value); } catch (x) {} state.user = who.value; render(); };
+  const nf = $('#note-form');
+  if (nf) nf.onsubmit = async e => { e.preventDefault(); const txt = $('#note-text').value.trim(); if (!txt) return; await logEvent(state.clientId, $('#note-type').value, txt); toast('Ajouté à l\'historique'); };
+}
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeForm(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal').classList.contains('open')) closeForm(); });
+
+if (DEMO) { state.user = null; }
+render();
+if (!DEMO) api.start().catch(err => { $('#root').innerHTML = '<div class="login"><p class="err">Impossible de joindre la base de données. Vérifiez la connexion Internet puis rechargez la page.</p></div>'; console.error(err); });
+}
+</script>
+</body>
+</html>
